@@ -1,53 +1,113 @@
 <!DOCTYPE html>
 <html lang="id">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Guestbook Input</title>
-    <link href="https://fonts.googleapis.com/css2?family=Ballet:opsz@16..72&family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Ballet:opsz@16..72&family=Roboto:wght@300;400;700&display=swap"
+        rel="stylesheet">
     <style>
-        * { box-sizing: border-box; }
+        * {
+            box-sizing: border-box;
+        }
+
         body {
             font-family: 'Roboto', sans-serif;
-            background: #fdfdfd; display: flex; justify-content: center;
-            align-items: center; min-height: 100vh; margin: 0; padding: 20px;
+            background: #fdfdfd;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            padding: 20px;
         }
+
         .form-container {
-            background: white; padding: 40px; border-radius: 10px;
-            box-shadow: 0 15px 35px rgba(0,0,0,0.05);
-            width: 100%; max-width: 450px; text-align: center;
+            background: white;
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.05);
+            width: 100%;
+            max-width: 450px;
+            text-align: center;
             border-top: 5px solid #D4AF37;
         }
-        h1 { font-family: 'Ballet', cursive; font-size: 3rem; color: #111; margin: 0 0 10px 0; }
-        p { color: #666; margin-bottom: 30px; font-size: 0.95rem; }
-        input, textarea {
-            width: 100%; padding: 15px; margin-bottom: 15px;
-            border: 1px solid #ddd; border-radius: 5px;
-            font-family: 'Roboto', sans-serif; font-size: 1rem;
+
+        h1 {
+            font-family: 'Ballet', cursive;
+            font-size: 3rem;
+            color: #111;
+            margin: 0 0 10px 0;
+        }
+
+        p {
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 0.95rem;
+        }
+
+        input,
+        textarea {
+            width: 100%;
+            padding: 15px;
+            margin-bottom: 15px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-family: 'Roboto', sans-serif;
+            font-size: 1rem;
             transition: border-color 0.3s;
         }
-        input:focus, textarea:focus { outline: none; border-color: #D4AF37; }
-        textarea { resize: vertical; min-height: 120px; }
+
+        input:focus,
+        textarea:focus {
+            outline: none;
+            border-color: #D4AF37;
+        }
+
+        textarea {
+            resize: vertical;
+            min-height: 120px;
+        }
+
         button {
-            width: 100%; padding: 15px; background: #111; color: white;
-            border: none; border-radius: 5px; font-size: 1rem; font-weight: bold;
-            cursor: pointer; transition: background 0.3s; letter-spacing: 1px;
+            width: 100%;
+            padding: 15px;
+            background: #111;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 1rem;
+            font-weight: bold;
+            cursor: pointer;
+            transition: background 0.3s;
+            letter-spacing: 1px;
             margin-top: 10px;
         }
-        button:hover { background: #D4AF37; }
-        .success-msg { display: none; color: #D4AF37; font-weight: bold; margin-top: 15px; }
+
+        button:hover {
+            background: #D4AF37;
+        }
+
+        .success-msg {
+            display: none;
+            color: #D4AF37;
+            font-weight: bold;
+            margin-top: 15px;
+        }
     </style>
 </head>
+
 <body>
 
     <div class="form-container">
         <h1>Guestbook</h1>
         <p>Tinggalkan pesan dan doa untuk kedua mempelai.</p>
-        
+
         <input type="text" id="guestName" placeholder="Nama Anda" required>
         <input type="text" id="guestAddress" placeholder="Asal Kota / Alamat" required>
         <textarea id="guestMessage" placeholder="Tulis ucapan atau doa di sini..." required></textarea>
-        
+
         <button onclick="saveMessage()">KIRIM UCAPAN</button>
         <div id="successMsg" class="success-msg">Pesan berhasil dikirim! ✨</div>
     </div>
@@ -63,7 +123,7 @@
             const successMsg = document.getElementById('successMsg');
             const btn = document.querySelector('button');
 
-            if(!nameInput.value || !addressInput.value || !msgInput.value) {
+            if (!nameInput.value || !addressInput.value || !msgInput.value) {
                 alert("Mohon lengkapi semua kolom form.");
                 return;
             }
@@ -75,21 +135,27 @@
             formData.append('name', nameInput.value);
             formData.append('address', addressInput.value); // Kirim data alamat
             formData.append('message', msgInput.value);
-            formData.append('time', new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'}));
+            formData.append('time', new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }));
 
             try {
                 await fetch(SCRIPT_URL, {
                     method: 'POST',
-                    mode: 'no-cors', 
+                    mode: 'no-cors',
                     body: formData
                 });
 
                 nameInput.value = '';
                 addressInput.value = '';
                 msgInput.value = '';
-                
+
                 successMsg.style.display = 'block';
                 setTimeout(() => { successMsg.style.display = 'none'; }, 4000);
+
+                // Beri waktu Apps Script ~2 detik untuk menyimpan ke Spreadsheet,
+                // lalu kirim sinyal ke display.html agar langsung fetch data baru
+                setTimeout(() => {
+                    localStorage.setItem('newWishSignal', Date.now());
+                }, 2000);
             } catch (error) {
                 alert("Terjadi kesalahan. Pastikan internet Anda aktif.");
                 console.error(error);
@@ -100,4 +166,5 @@
         }
     </script>
 </body>
+
 </html>
